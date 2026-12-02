@@ -11,7 +11,7 @@ import {informationLines,viewingMinutes,safeSourceUrl,sourceReferences} from './
 import {discover,discoveryEntries,suggestCandidates,located} from './discovery.mjs';
 import {validateCandidates,sourceFreshness} from './candidates.mjs';
 import {renderSchedule} from './planner-ui.mjs';
-import {parseSourcePaste,sourceKind,EXPLORER_SNAPSHOT_URL} from './source-paste.mjs';
+import {parseSourcePaste,sourceKind} from './source-paste.mjs';
 import {editRouteStops,insertRouteStop,mapPinLocation} from './route-edits.mjs';
 import {initWorkflow} from './workflow.mjs';
 
@@ -39,7 +39,7 @@ function save(){
  try{localStorage.setItem(PROJECT_STORE,JSON.stringify(portfolio));$('storage-status').textContent='';return true;}catch(error){console.warn('Storage unavailable; export a backup',error);$('storage-status').textContent='Changes are only in memory: browser storage is unavailable or full. Back up all years before closing this tab.';return false;}
 }
 let directoryData=null,directorySelection=new Set(),directoryPreview=[],directoryBusy=false,directoryPreviewProjectId=null;
-let discoveryCenter=null,discoveryMapMode=false,discoveryRequest=null,discoveryRevision=0,discoverySnapshot=[],suggestion=null,discoveryLayer=null,explorerRequest=null;
+let discoveryCenter=null,discoveryMapMode=false,discoveryRequest=null,discoveryRevision=0,discoverySnapshot=[],suggestion=null,discoveryLayer=null;
 let map,markerLayer,routeLayer,currentRoute=null,lastMatrix=null,currentPoints=null,lastGeoStatus=0,pinTarget=null,pinLatLon=null,busy=false;
 let driveActive=false,driveAnchor=null,driveFinish=null,driveRemainingIds=[],sharedIncoming=null;
 let driveTotal=0,driveAnchorId=null;
@@ -871,23 +871,6 @@ async function loadDiscoverySnapshot(event){
   refreshDirectoryYears();renderDirectoryList();
  }catch(e){$('discovery-snapshot-status').textContent=`Snapshot not loaded: ${e.message}. Previous data retained.`;}finally{event.target.value='';}
 }
-async function loadExplorerSnapshot(){
- if(explorerRequest)return;const token=new AbortController();explorerRequest=token;$('explorer-load').disabled=true;
- $('explorer-status').textContent='Loading the older Explorer JSON from your GitHub repository… No live source pages are fetched.';
- const timer=setTimeout(()=>token.abort(),12000);
- try{
-  const response=await fetch(EXPLORER_SNAPSHOT_URL,{credentials:'omit',redirect:'error',cache:'no-store',signal:token.signal});
-  if(!response.ok||!response.body)throw Error('Snapshot unavailable');
-  const reader=response.body.getReader(),decoder=new TextDecoder();let text='',bytes=0;
-  try{while(true){const {value,done}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>2*1024*1024)throw Error('Snapshot exceeds 2 MB');text+=decoder.decode(value,{stream:true});}text+=decoder.decode();}finally{await reader.cancel();}
-  const data=validateCandidates(JSON.parse(text));discoverySnapshot=data.entries;directorySelection.clear();suggestion=null;directoryPreview=[];$('directory-review').classList.add('hidden');
-  refreshDirectoryYears();renderDirectoryList();
-  const unlocated=data.entries.filter(e=>!e.address).length;
-  $('explorer-status').textContent=`${data.entries.length} older discoveries loaded for local review; ${unlocated} lack a routable street address. Select the original holiday/year to browse. No records were added to a drive and no live pages were refreshed.`;
-  $('discovery-snapshot-status').textContent='Loaded the older Explorer snapshot from GitHub. Per-listing dates below describe its original imports, not a fresh operating check.';
- }catch(e){$('explorer-status').textContent=`Could not load the older snapshot (${token.signal.aborted?'request timed out':e.message}). Existing data retained. Download source-candidates.json from the old repository and use Load review snapshot instead.`;}
- finally{clearTimeout(timer);explorerRequest=null;$('explorer-load').disabled=false;}
-}
 function refreshDirectoryYears(){
  const select=$('directory-year'),previous=select.value;select.replaceChildren(new Option('All','All'));
  for(const year of [...new Set(allDiscoveryEntries().map(e=>e.year))].sort((a,b)=>b-a))select.append(new Option(String(year),String(year)));
@@ -1346,7 +1329,7 @@ function wire(){
  $('discovery-clear').addEventListener('click',()=>setDiscoveryCenter(null,''));
  $('discovery-map').addEventListener('click',()=>{if(!map){$('discovery-location-status').textContent='Map is unavailable. Enter an address or coordinates.';return;}if(pinTarget!==null)endPin();discoveryRevision++;discoveryRequest?.abort();discoveryMapMode=!discoveryMapMode;$('discovery-map').textContent=discoveryMapMode?'Cancel map choice':'Choose on map';$('discovery-location-status').textContent=discoveryMapMode?'Tap a point on the map to search nearby.':'Map choice canceled.';if(discoveryMapMode)enterMapEditing();else leaveMapEditing();});
  $('discovery-snapshot').addEventListener('change',loadDiscoverySnapshot);$('discovery-suggest').addEventListener('click',suggestDiscoveryTour);
- $('explorer-load').addEventListener('click',loadExplorerSnapshot);$('source-paste-open').addEventListener('click',()=>openSourcePaste());
+ $('source-paste-open').addEventListener('click',()=>openSourcePaste());
  $('directory-select-visible').addEventListener('click',toggleDirectoryShown);
  $('directory-clear-selection').addEventListener('click',()=>{directorySelection.clear();renderDirectoryList();});
  $('directory-review-selected').addEventListener('click',()=>prepareDirectoryReview('selected'));

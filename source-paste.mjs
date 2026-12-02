@@ -3,7 +3,6 @@ import {parseImportedStops,canonicalAddress} from './importer.mjs';
 import {htmlToText} from './catalogs.mjs';
 import {safeSourceUrl} from './display-info.mjs';
 
-export const EXPLORER_SNAPSHOT_URL='https://raw.githubusercontent.com/jacobmgoodnight/Holiday-Display-Explorer/main/public/data/source-candidates.json';
 export function sourceKind(url){try{const host=new URL(url).hostname.replace(/^www\./,'').toLowerCase();return host==='indywithkids.com'?'indy':host==='frightmaps.com'?'frightmaps':'other';}catch{return 'other';}}
 export function pastedSeason(text){
  for(const line of String(text).split(/\r?\n/).slice(0,250)){
