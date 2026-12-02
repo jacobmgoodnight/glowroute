@@ -5,7 +5,7 @@ import {PROJECT_STORE,makeProject,cloneProject,revivePortfolio,snapshotState,uni
 import {DIRECTORIES,findCatalog,htmlToText} from './catalogs.mjs';
 import {validateDirectory,compareCatalogToProject,applyCatalogToProject,makeSubmissionUrl,catalogFits,directorySeason,directoryMatches} from './directory.mjs';
 import {subsetMatrix,selectWithinBudget,roadOverlap,makeSharePayload,encodeShare,decodeShare,routeCandidates} from './tour.mjs';
-import {validCoordinates,coordinateInput,locationPath,fetchJson,validateRoadMatrix,createRoutingClient} from './routing.mjs';
+import {validCoordinates,coordinateInput,locationPath,validateRoadMatrix,createRoutingClient} from './routing.mjs';
 import {initPanelResize} from './layout.mjs';
 import {informationLines,viewingMinutes,safeSourceUrl,sourceReferences} from './display-info.mjs';
 import {discover,discoveryEntries,suggestCandidates,located} from './discovery.mjs';
@@ -14,6 +14,7 @@ import {renderSchedule} from './planner-ui.mjs';
 import {parseSourcePaste,sourceKind,EXPLORER_SNAPSHOT_URL} from './source-paste.mjs';
 import {editRouteStops,insertRouteStop,mapPinLocation} from './route-edits.mjs';
 import {initWorkflow} from './workflow.mjs';
+import {lookupCensus,lookupNominatim,prefersCensus,straightMatrix,miles,minutes} from './geocoder.mjs';
 
 const $=id=>document.getElementById(id);
 const defaultTop5=['ouija','lady','mcblackton','studio','circus'];
@@ -241,41 +242,13 @@ function beginPin(id){
 }
 function endPin(){pinTarget=null;pinLatLon=null;$('pin-toolbar')?.remove();updatePins();}
 
-async function lookupNominatim(address,signal){
- const params=new URLSearchParams({q:address,format:'jsonv2',limit:'2',addressdetails:'1'});
- const results=await fetchJson(`https://nominatim.openstreetmap.org/search?${params}`,{signal});
- if(!results.length)throw Error(`Address not found: ${address}`);
- const p=results[0];return {lat:Number(p.lat),lon:Number(p.lon),source:'OpenStreetMap',display:p.display_name,ambiguous:results.length>1};
-}
-let censusCounter=0;
-async function lookupCensus(address,signal){
- // Census does not allow cross-origin fetch. Its officially documented JSONP option works from static GitHub Pages.
- // Coordinates are often street-interpolated and must be treated as approximate.
- const callback=`__glowCensus_${Date.now()}_${++censusCounter}`;
- const params=new URLSearchParams({address,benchmark:'Public_AR_Current',format:'jsonp',callback});
- const result=await new Promise((resolve,reject)=>{
-   const script=document.createElement('script');let settled=false;
-   const cleanup=()=>{clearTimeout(timer);script.remove();delete window[callback];signal?.removeEventListener('abort',cancel);};
-   const finish=(error,data)=>{if(settled)return;settled=true;cleanup();if(error)reject(error);else resolve(data);};
-   const timer=setTimeout(()=>finish(new Error('Census timed out')),4500);
-   const cancel=()=>finish(signal.reason);signal?.addEventListener('abort',cancel,{once:true});
-   if(signal?.aborted){cancel();return;}
-   window[callback]=data=>finish(null,data);
-   script.onerror=()=>finish(new Error('Census unavailable'));
-   script.src=`https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?${params}`;
-   document.head.appendChild(script);
- });
- const hit=result?.result?.addressMatches?.[0];
- if(!hit?.coordinates)throw Error('No Census match');
- return {lat:Number(hit.coordinates.y),lon:Number(hit.coordinates.x),source:'Census (approximate)',display:hit.matchedAddress};
-}
 async function geocode(address,house=false,signal,persist=true){
  signal?.throwIfAborted();
  const coordinates=coordinateInput(address);if(coordinates)return coordinates;
  const key=address.trim().toLowerCase();if(validCoordinates(state.cache[key]))return state.cache[key];
  let result=null;
  // Use Census first for street addresses; landmarks and town centers prefer Nominatim.
- if(house && /\d/.test(address)){
+ if(prefersCensus(address,house)){
    try{result=await lookupCensus(address,signal)}catch(e){signal?.throwIfAborted();console.info('Census location unavailable',e.message)}
  }
  if(!result){
@@ -320,11 +293,6 @@ async function roadMatrix(points,signal){
  const url=`https://router.project-osrm.org/table/v1/driving/${locationPath(points)}?annotations=duration,distance`;
  return validateRoadMatrix(await routing.request(url,{signal}),points.length);
 }
-function haversine(a,b){const R=6371000;const rad=x=>x*Math.PI/180;const dlat=rad(b.lat-a.lat),dlon=rad(b.lon-a.lon);const q=Math.sin(dlat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dlon/2)**2;return 2*R*Math.asin(Math.sqrt(q));}
-function straightMatrix(points){return points.map(a=>points.map(b=>haversine(a,b)));}
-
-const miles=meters=>`${(meters/1609.344).toFixed(1)} mi`;
-const minutes=seconds=>`${Math.round(seconds/60)} min`;
 function sumMetric(matrix,order){return routeCost(order,matrix)}
 function routeEstimates(){
  if(!currentRoute||!lastMatrix)return null;
