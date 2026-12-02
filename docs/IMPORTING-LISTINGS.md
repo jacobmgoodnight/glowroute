@@ -1,20 +1,18 @@
 # Import Indy with Kids or FrightMaps listings
 
-There are two different paths: load the older saved Explorer data, or paste newer visible listings. Neither automatically checks whether a home is operating.
+There are two different paths: open a saved copy of the older Explorer discoveries, or paste newer visible listings. Neither automatically checks whether a home is operating.
 
-## Use the existing Explorer discoveries
+## Open a saved copy of the older Explorer discoveries
 
-> **November 2026:** Holiday Display Explorer is retired and its repository was not publicly reachable when checked on November 13, 2026. The load button and the original-file link below will fail unless that repository is public. If you kept a copy of `source-candidates.json`, use **Load review snapshot** instead. See [retirement status](RETIREMENT.md).
+Holiday Display Explorer is retired (see [retirement status](RETIREMENT.md)), and GlowRoute no longer downloads its data. If you kept a copy of its `source-candidates.json`:
 
 1. Open GlowRoute and choose your holiday/year drive.
-2. Open **Discover → Browse displays → More sources & contributions → Load Explorer's older discoveries**.
-3. Choose **Christmas / 2025** for the older Indy with Kids guide, or **Halloween / 2026** for the older FrightMaps references. The button reads the saved JSON in your Holiday Display Explorer GitHub repository only when pressed. It does not fetch the live guides and does not add anything automatically.
+2. Open **Discover → Browse displays → More sources & contributions → Load review snapshot** and choose the file.
+3. Choose **Christmas / 2025** for the older Indy with Kids guide, or **Halloween / 2026** for the older FrightMaps references. Nothing is added automatically.
 4. Select addresses and choose **Review selected listings**. To reuse an older same-holiday address in a newer drive, explicitly check **Archive · add only as unverified** in the review. Its original source year stays attached. Adding it does not confirm current operation.
 5. Apply the reviewed changes. Review locations and current-season operation before planning a visit. Source-only/city-only FrightMaps records stay browsable but cannot be selected as route stops.
 
-The audited historical file contained 307 discoveries, including 167 original-2025 Indy entries and 140 FrightMaps entries. These counts describe that saved file, not current coverage. Seven Indy references also lacked a numbered street address. The file has no coordinates: address stops need normal pin review/manual routing; radius discovery needs reliable pins. The public curated directory is unchanged.
-
-If loading fails, open [the original JSON file](https://github.com/jacobmgoodnight/Holiday-Display-Explorer/blob/main/public/data/source-candidates.json), use **Download raw file**, then choose **Load review snapshot** under More sources & contributions. Keep this import local; do not republish the old snapshot without confirmed rights.
+The audited historical file contained 307 discoveries, including 167 original-2025 Indy entries and 140 FrightMaps entries. These counts describe that saved file, not current coverage. Seven Indy references also lacked a numbered street address. The file has no coordinates: address stops need normal pin review/manual routing; radius discovery needs reliable pins. Keep this import local; do not republish the old snapshot without confirmed rights.
 
 ## Paste newer listings, once or weekly
 
@@ -39,4 +37,4 @@ Many FrightMaps discovery results contain only a name and city. That is insuffic
 
 Automated FrightMaps page fetching remains inactive. Its [terms §7](https://frightmaps.com/terms) prohibit scraping; manual paste is a user-operated local import, not authorization to automate fetching or publicly redistribute listings. Both providers' scheduled adapters remain disabled pending independent permission. Weekly manual paste does not change that. See [feed permissions](../feeds/README.md).
 
-The old **Load website / source snapshot** control remains for compatibility. For the recognized Indy pages it loads **small saved samples** (19 Halloween 2026 / 12 Christmas 2025 addresses), not the full live guide. Use the steps above for the larger older file or newer pasted listings.
+The old **Load website / source snapshot** control remains for compatibility. For the recognized Indy pages it loads **small saved samples** (19 Halloween 2026 / 12 Christmas 2025 addresses), not the full live guide. Use the steps above for a saved older file or newer pasted listings.

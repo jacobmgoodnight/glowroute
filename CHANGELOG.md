@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Finish retiring Holiday Display Explorer: remove **Load Explorer's older discoveries**, which requested a file from the now-private Explorer repository and always failed, and remove the Explorer archive exporter (`tools/hde-export.js`). A saved copy of the older discoveries file still opens with **Load review snapshot**. No storage, backup or share formats changed.
+
 ## 1.9.0 — Connected map editing and easier drive recovery
 
 - Connect itinerary names and map pins in both directions, highlight the selected stop, and return keyboard focus to its matching itinerary row. Selection stays in memory without changing saved data or requesting route/geocode services.
