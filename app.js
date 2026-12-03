@@ -5,7 +5,7 @@ import {PROJECT_STORE,makeProject,cloneProject,revivePortfolio,snapshotState,uni
 import {DIRECTORIES,findCatalog,htmlToText} from './catalogs.mjs';
 import {validateDirectory,compareCatalogToProject,applyCatalogToProject,makeSubmissionUrl,catalogFits,directorySeason,directoryMatches} from './directory.mjs';
 import {subsetMatrix,selectWithinBudget,roadOverlap,makeSharePayload,encodeShare,decodeShare,routeCandidates} from './tour.mjs';
-import {validCoordinates,coordinateInput,locationPath,validateRoadMatrix,createRoutingClient} from './routing.mjs';
+import {validCoordinates,locationPath,validateRoadMatrix,createRoutingClient} from './routing.mjs';
 import {initPanelResize} from './layout.mjs';
 import {informationLines,viewingMinutes,safeSourceUrl,sourceReferences} from './display-info.mjs';
 import {discover,discoveryEntries,suggestCandidates,located} from './discovery.mjs';
@@ -14,7 +14,8 @@ import {renderSchedule} from './planner-ui.mjs';
 import {parseSourcePaste,sourceKind} from './source-paste.mjs';
 import {editRouteStops,insertRouteStop,mapPinLocation} from './route-edits.mjs';
 import {initWorkflow} from './workflow.mjs';
-import {lookupCensus,lookupNominatim,prefersCensus,straightMatrix,miles,minutes} from './geocoder.mjs';
+import {lookupCensus,lookupNominatim,straightMatrix,miles,minutes} from './geocoder.mjs';
+import {createGeocoder,resolveRoutePoints} from './geocode-service.mjs';
 
 const $=id=>document.getElementById(id);
 const defaultTop5=['ouija','lady','mcblackton','studio','circus'];
@@ -41,7 +42,7 @@ function save(){
 }
 let directoryData=null,directorySelection=new Set(),directoryPreview=[],directoryBusy=false,directoryPreviewProjectId=null;
 let discoveryCenter=null,discoveryMapMode=false,discoveryRequest=null,discoveryRevision=0,discoverySnapshot=[],suggestion=null,discoveryLayer=null;
-let map,markerLayer,routeLayer,currentRoute=null,lastMatrix=null,currentPoints=null,lastGeoStatus=0,pinTarget=null,pinLatLon=null,busy=false;
+let map,markerLayer,routeLayer,currentRoute=null,lastMatrix=null,currentPoints=null,pinTarget=null,pinLatLon=null,busy=false;
 let driveActive=false,driveAnchor=null,driveFinish=null,driveRemainingIds=[],sharedIncoming=null;
 let driveTotal=0,driveAnchorId=null;
 let operation=null,drawRevision=0,gpsStart=null,temporaryFinish=null;
@@ -242,52 +243,12 @@ function beginPin(id){
 }
 function endPin(){pinTarget=null;pinLatLon=null;$('pin-toolbar')?.remove();updatePins();}
 
-async function geocode(address,house=false,signal,persist=true){
- signal?.throwIfAborted();
- const coordinates=coordinateInput(address);if(coordinates)return coordinates;
- const key=address.trim().toLowerCase();if(validCoordinates(state.cache[key]))return state.cache[key];
- let result=null;
- // Use Census first for street addresses; landmarks and town centers prefer Nominatim.
- if(prefersCensus(address,house)){
-   try{result=await lookupCensus(address,signal)}catch(e){signal?.throwIfAborted();console.info('Census location unavailable',e.message)}
- }
- if(!result){
-   const since=Date.now()-lastGeoStatus;if(since<1150)await delay(1150-since);
-   signal?.throwIfAborted();lastGeoStatus=Date.now();result=await lookupNominatim(address,signal);
- }
- signal?.throwIfAborted();if(!validCoordinates(result))throw Error(`Invalid coordinates for ${address}`);
- if(persist){state.cache[key]=result;save();}return result;
+const lookupAddress=createGeocoder({lookupCensus,lookupNominatim,pause:delay});
+function geocode(address,house=false,signal,persist=true){
+ return lookupAddress(address,{house,signal,cache:state.cache,store:persist?(key,result)=>{state.cache[key]=result;save();}:null});
 }
-async function resolvePoints(selected,signal){
- const total=selected.length+2;let done=0;
- const endpoints=[];
- for(const key of ['start','end']){
-   signal?.throwIfAborted();
-   if(key==='start'&&gpsStart){endpoints.push(gpsStart);done++;continue;}
-   if(key==='end'&&temporaryFinish){endpoints.push(temporaryFinish);done++;continue;}
-   const address=state[key].trim();
-   if(!address)throw Error(`Enter a ${key} address.`);
-   if(state.endpoints[key]?.address!==address){
-     status(`Finding ${key} location (${++done}/${total})…`,'working');
-     const point=await geocode(address,false,signal);signal?.throwIfAborted();
-     state.endpoints[key]={...point,address};save();
-   } else done++;
-   endpoints.push(state.endpoints[key]);
- }
- for(const item of selected){
-   signal?.throwIfAborted();
-   if(item.locationPrecision==='city')throw Error(`${item.name} has only a city-level location. Confirm a public street address and pin before routing.`);
-   if(!validCoordinates(item)){
-     status(`Finding ${item.name} (${++done}/${total})…`,'working');
-     const p=await geocode(item.address,true,signal);signal?.throwIfAborted();
-     item.lat=p.lat;item.lon=p.lon;item.geoSource=p.source;item.ambiguous=!!p.ambiguous;item.approved=false;save();
-   }else done++;
- }
- updatePins();renderStops();
- const points=[{name:'Start',address:state.start,...endpoints[0]},...selected,{name:'Finish',address:state.end,...endpoints[1]}];
- if(!points.every(validCoordinates))throw Error('One or more pins have invalid coordinates. Verify addresses or reposition a pin.');
- if(points.some(p=>p.ambiguous))status('Some addresses have multiple matches. Check the mapped locations and use full city/state addresses or adjust their pins.','error');
- return points;
+function resolvePoints(selected,signal){
+ return resolveRoutePoints({selected,state,overrides:{start:gpsStart,end:temporaryFinish},geocode,save,status,signal,afterLookup:()=>{updatePins();renderStops();}});
 }
 async function roadMatrix(points,signal){
  const url=`https://router.project-osrm.org/table/v1/driving/${locationPath(points)}?annotations=duration,distance`;

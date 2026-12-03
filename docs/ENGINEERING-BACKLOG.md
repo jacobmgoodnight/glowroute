@@ -21,7 +21,7 @@ The owner confirmed on December 2, 2026 that Explorer's saved data does not need
 | # | Module | app.js functions | Coupling | Status |
 |---|---|---|---|---|
 | A1 | `geocoder.mjs` | `lookupNominatim`, `lookupCensus`, `haversine`, `straightMatrix`, `miles`, `minutes` | None (pure / injectable DOM) | ✅ Done |
-| A2 | `geocode-service.mjs` | `geocode`, `resolvePoints` | `state.cache`, `state.endpoints`, `save`, `status`, rate-limit timestamp | Next: inject `{cache, save, status}` |
+| A2 | `geocode-service.mjs` | `geocode`, `resolvePoints` | `state.cache`, `state.endpoints`, `save`, `status`, rate-limit timestamp | ✅ Done |
 | A3 | `share-ui.mjs` | `shareUrl`, `inspectSharedLink`, `importSharedDrive`, `dismissShare`, `routeText`, `createItineraryFile`, `copyText` | `portfolio`, `currentRoute` (read-only) | Low |
 | A4 | `projects-ui.mjs` | `updateProjectSelect` … `restoreProjects` | `portfolio`, `state`, `save` | Medium. Restore paths need browser tests |
 | A5 | `import-ui.mjs` | `importSourceData` … `commitImport`, `openSourcePaste` | `state.displays` | Medium |
@@ -48,7 +48,6 @@ Rules for every extraction: one module per PR. Do not change the storage keys (`
 |---|---|---|---|
 | P1 | Remove or replace **Load Explorer's older discoveries** and its `EXPLORER_SNAPSHOT_URL` browser-test fixture. Keep **Load review snapshot** | It fails now that Explorer is retired | 0.5 d |
 | P1 | Remove `tools/hde-export.js`, its browser scenario and the Explorer references in README and ROADMAP once #14 merges | Dead code after retirement | 0.5 d |
-| P1 | A2 geocode-service extraction with tests for the rate limit and cache | Next lowest-risk seam | 1 d |
 | P2 | Flag geocodes whose result town or zip disagrees with the input | Location accuracy | 1 d |
 | P2 | Dated journal entries (`visitLog: [{date, text}]`) alongside `visitNotes`, with a backward-compatible backup | Richer private visit history | 2 d |
 | P2 | Bump the `sw.js` cache name at the next release so the new module set is installed as one shell | Release hygiene | trivial |
