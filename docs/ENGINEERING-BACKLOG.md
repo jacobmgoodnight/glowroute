@@ -38,7 +38,7 @@ Rules for every extraction: one module per PR. Do not change the storage keys (`
 | First-time onboarding | On a fresh profile (iPhone 13 emulation) the welcome card shows with no errors and no horizontal overflow. "Plan my own drive" opens Discover |
 | Mobile passenger | The browser suite runs at 390 px, including Live Drive visit, skip and undo, and map editing |
 | Route planning / saved plans | Order, endpoints, budget and undo are covered by browser tests. Storage and plan formats are unchanged |
-| Location accuracy | Census axis order and Nominatim ambiguity are unit-tested. Census results are labelled approximate, and geocoded pins stay unapproved. **Gap:** no check that a result is near the stated town or zip |
+| Location accuracy | Census axis order and Nominatim ambiguity are unit-tested. Census results are labelled approximate, and geocoded pins stay unapproved. A looked-up result whose ZIP or town differs from the entered address is flagged until the pin is confirmed |
 | Regional coverage | The directory catalog and seeds are Indianapolis-centric, and both harvesting sources are disabled pending authorization. Coverage elsewhere depends on users' own imports |
 | Private visit journal | Notes, ratings and visits are redacted from share links (`tests/tour.test.mjs`). "Next year" resets visited state. Notes are a single 500-character field with no dated history |
 
@@ -48,7 +48,6 @@ Rules for every extraction: one module per PR. Do not change the storage keys (`
 |---|---|---|---|
 | P1 | Remove or replace **Load Explorer's older discoveries** and its `EXPLORER_SNAPSHOT_URL` browser-test fixture. Keep **Load review snapshot** | It fails now that Explorer is retired | 0.5 d |
 | P1 | Remove `tools/hde-export.js`, its browser scenario and the Explorer references in README and ROADMAP once #14 merges | Dead code after retirement | 0.5 d |
-| P2 | Flag geocodes whose result town or zip disagrees with the input | Location accuracy | 1 d |
 | P2 | Dated journal entries (`visitLog: [{date, text}]`) alongside `visitNotes`, with a backward-compatible backup | Richer private visit history | 2 d |
 | P2 | Bump the `sw.js` cache name at the next release so the new module set is installed as one shell | Release hygiene | trivial |
 | P2 | A3–A6 extractions, one per PR | Maintainability | 1–2 d each |

@@ -47,3 +47,25 @@ export function haversine(a,b){const R=6371000;const rad=x=>x*Math.PI/180;const 
 export function straightMatrix(points){return points.map(a=>points.map(b=>haversine(a,b)));}
 export const miles=meters=>`${(meters/1609.344).toFixed(1)} mi`;
 export const minutes=seconds=>`${Math.round(seconds/60)} min`;
+
+const ZIP=/\b(\d{5})(?:-\d{4})?\b/g;
+const lastZip=text=>[...String(text||'').matchAll(ZIP)].map(m=>m[1]).at(-1)||null;
+const STATE_OR_ZIP=/^(?:[A-Za-z]{2}|[A-Za-z .]+)?\s*\d{5}(?:-\d{4})?$|^[A-Za-z]{2}$|^(?:usa|us|united states)$/i;
+/** The town in "street, town, ST 12345" style input, if one is clearly given. */
+export function enteredTown(address){
+ const parts=String(address||'').split(',').map(p=>p.trim()).filter(Boolean);
+ if(parts.length<2||!/\d/.test(parts[0]))return null;
+ const town=parts[1];
+ return town&&!STATE_OR_ZIP.test(town)&&!/\d/.test(town)?town:null;
+}
+/** Compare a lookup result with the town/ZIP the user typed. Returns a short reason when the
+ * match is probably in the wrong place, or null. Coordinates-only and manual inputs never warn. */
+export function locationMismatch(address, result){
+ const found=String(result?.display||'');
+ if(!found||!/\d/.test(String(address||'')))return null;
+ const zip=lastZip(address.split(',').slice(1).join(',')),foundZip=lastZip(found);
+ if(zip&&foundZip&&zip!==foundZip)return `ZIP ${zip} entered, but the match is in ${foundZip}`;
+ const town=enteredTown(address);
+ if(town&&!found.toLowerCase().includes(town.toLowerCase()))return `"${town}" entered, but the match is not in ${town}`;
+ return null;
+}

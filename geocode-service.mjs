@@ -2,7 +2,7 @@
  * Extracted from app.js with the same behavior. Callers pass in the current project's
  * state and persistence, so a lookup never writes to a project it was not started for. */
 import {validCoordinates,coordinateInput} from './routing.mjs';
-import {prefersCensus} from './geocoder.mjs';
+import {prefersCensus,locationMismatch} from './geocoder.mjs';
 
 /** Nominatim's usage policy allows at most one request per second; keep a margin. */
 export const NOMINATIM_INTERVAL_MS=1150;
@@ -32,10 +32,11 @@ export function createGeocoder({lookupCensus,lookupNominatim,now=Date.now,pause=
 /** Resolve start, selected stops and finish to coordinates, geocoding only what is missing.
  * overrides.start/end are tab-only points (GPS start, temporary return) that are never saved.
  * Newly geocoded stops are always unapproved. afterLookup runs before validation so the UI
- * can show pins even when a later check fails. */
+ * can show pins even when a later check fails. A result whose ZIP or town differs from the
+ * entered address is flagged (locationMismatch) until the user confirms the pin. */
 export async function resolveRoutePoints({selected,state,overrides={},geocode,save=()=>{},status=()=>{},signal,afterLookup=()=>{}}){
  const total=selected.length+2;let done=0;
- const endpoints=[];
+ const endpoints=[],mismatches=[];
  for(const key of ['start','end']){
   signal?.throwIfAborted();
   if(overrides[key]){endpoints.push(overrides[key]);done++;continue;}
@@ -47,6 +48,8 @@ export async function resolveRoutePoints({selected,state,overrides={},geocode,sa
    state.endpoints[key]={...point,address};save();
   } else done++;
   endpoints.push(state.endpoints[key]);
+  const mismatch=locationMismatch(address,state.endpoints[key]);
+  if(mismatch)mismatches.push(`${key==='start'?'Start':'Finish'}: ${mismatch}`);
  }
  for(const item of selected){
   signal?.throwIfAborted();
@@ -54,12 +57,17 @@ export async function resolveRoutePoints({selected,state,overrides={},geocode,sa
   if(!validCoordinates(item)){
    status(`Finding ${item.name} (${++done}/${total})…`,'working');
    const p=await geocode(item.address,true,signal);signal?.throwIfAborted();
-   item.lat=p.lat;item.lon=p.lon;item.geoSource=p.source;item.ambiguous=!!p.ambiguous;item.approved=false;save();
+   item.lat=p.lat;item.lon=p.lon;item.geoSource=p.source;item.ambiguous=!!p.ambiguous;item.approved=false;
+   const mismatch=locationMismatch(item.address,p);
+   if(mismatch)item.locationMismatch=mismatch;else delete item.locationMismatch;
+   save();
   }else done++;
  }
  afterLookup();
  const points=[{name:'Start',address:state.start,...endpoints[0]},...selected,{name:'Finish',address:state.end,...endpoints[1]}];
  if(!points.every(validCoordinates))throw Error('One or more pins have invalid coordinates. Verify addresses or reposition a pin.');
+ for(const item of selected)if(item.locationMismatch&&!item.approved)mismatches.push(`${item.name}: ${item.locationMismatch}`);
  if(points.some(p=>p.ambiguous))status('Some addresses have multiple matches. Check the mapped locations and use full city/state addresses or adjust their pins.','error');
+ else if(mismatches.length)status(`Check ${mismatches.length===1?'this pin':'these pins'} before driving — ${mismatches.join('; ')}.`,'error');
  return points;
 }
