@@ -18,7 +18,7 @@ Built for phones and desktops. No account required.
 
 > **Beta:** GlowRoute is an independently maintained route-planning tool, not a live directory of verified operating displays. Check listing dates, locations, hours and navigation before heading out.
 
-**Latest (v1.9):** Select itinerary stops directly from the map, add a stop without losing your route order, undo accidental visit/skip actions, and enjoy a simpler Live Drive view. See [v1.9 release notes](docs/RELEASE-v1.9.md), the [changelog](CHANGELOG.md), [earlier release documentation](docs/RELEASE-v1.8.md), [roadmap](ROADMAP.md), and the [Explorer migration checklist](docs/RETIREMENT.md).
+**Latest (v1.9.1):** Stops whose looked-up location is in a different town or ZIP than you entered are flagged for a pin check, and the retired Holiday Display Explorer controls are gone. See the [v1.9.1 release notes](docs/RELEASE-v1.9.1.md). **v1.9** added map-to-itinerary selection, adding a stop without losing your route order, visit/skip undo and a simpler Live Drive view; see [v1.9 release notes](docs/RELEASE-v1.9.md), the [changelog](CHANGELOG.md), [earlier release documentation](docs/RELEASE-v1.8.md), [roadmap](ROADMAP.md), and the [Explorer retirement status](docs/RETIREMENT.md).
 
 ## ✨ What can GlowRoute do?
 
