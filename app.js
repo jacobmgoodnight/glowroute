@@ -176,6 +176,7 @@ function renderStops(){
    const address=document.createElement('p');address.className='stop-address';address.textContent=item.address;
    info.append(title,address);
    if(item.ambiguous){const warning=document.createElement('span');warning.className='stop-tag warn';warning.textContent='Multiple address matches — check pin';info.append(warning);}
+   else if(item.locationMismatch&&!item.approved){const warning=document.createElement('span');warning.className='stop-tag warn';warning.textContent=`Possible wrong location — ${item.locationMismatch}. Check pin`;info.append(warning);}
    if(item.skipped){const skipped=document.createElement('span');skipped.className='stop-tag warn';skipped.textContent='Skipped on last drive';info.append(skipped)}
    if(item.visited){const visit=document.createElement('span');visit.className='stop-tag ready';visit.textContent='✓ Visited';info.append(visit)}
    if(item.visitNotes){const note=document.createElement('p');note.className='stop-address';note.textContent=`Note: ${item.visitNotes}`;info.append(note)}
@@ -232,7 +233,7 @@ function beginPin(id){
  const ok=document.createElement('button');ok.type='button';ok.className='primary';ok.textContent='Save pin';ok.addEventListener('click',async()=>{
    if(projectId!==activeProjectId||pinTarget!==id||!state.displays.includes(item)){endPin();return;}
    if(!pinLatLon){$('pin-instructions').textContent='Tap the correct location on the map before saving.';return;}
-   item.lat=pinLatLon.lat;item.lon=pinLatLon.lon;item.approved=true;item.geoSource='manual';item.locationPrecision='street';item.ambiguous=false;
+   item.lat=pinLatLon.lat;item.lon=pinLatLon.lon;item.approved=true;item.geoSource='manual';item.locationPrecision='street';item.ambiguous=false;delete item.locationMismatch;
    delete state.cache[item.address.toLowerCase()];save();endPin();renderStops();
    if(routeBefore&&currentRoute===routeBefore){clearRouteUndo();currentPoints=currentPoints.map(point=>point.id===id?item:point);lastMatrix=currentRoute.approx?{distances:straightMatrix(currentPoints),durations:null}:null;await refreshEditedRoute(`${item.name} pin updated. Visit order kept.`,id);}
    else{invalidate();status(`${item.name} location saved on this device.`,'good');}
@@ -277,7 +278,7 @@ function renderMetrics(){
  const method=approx?'Straight-line fallback — NOT road-optimized':currentRoute.method==='manual'?'Manually arranged stop order':currentRoute.method==='exact'?'Exact best stop order for the chosen road matrix objective':'Road-aware heuristic for larger routes';
  const budget=currentRoute.budgetPlan;
  const budgetTotal=budget?travelTime+budget.viewingSeconds:0;
- $('route-detail').textContent=`${method}. ${saved>0.01?'Matrix improvement over list order: '+(approx?miles(saved):state.mode==='distance'?miles(saved):minutes(saved))+'. ':''} ${budget?`Time-budget selection: ${budget.excluded} optional house(s) left out; ${minutes(budget.viewingSeconds)} viewing + ${minutes(travelTime)} driving, ${minutes(budgetTotal)} total. ${budgetTotal>budget.limitSeconds?'This order exceeds your budget; reduce stops or viewing time. ':''}`:''}${!approx?(estimates.mapped?'Totals use the mapped itinerary.':'Totals use modeled road-matrix legs; mapped itinerary totals may differ.')+' ':''}Road estimates exclude live traffic. ${currentPoints.some(p=>p.ambiguous)?'Multiple address matches: verify pins and city/state before navigating.':''}`;
+ $('route-detail').textContent=`${method}. ${saved>0.01?'Matrix improvement over list order: '+(approx?miles(saved):state.mode==='distance'?miles(saved):minutes(saved))+'. ':''} ${budget?`Time-budget selection: ${budget.excluded} optional house(s) left out; ${minutes(budget.viewingSeconds)} viewing + ${minutes(travelTime)} driving, ${minutes(budgetTotal)} total. ${budgetTotal>budget.limitSeconds?'This order exceeds your budget; reduce stops or viewing time. ':''}`:''}${!approx?(estimates.mapped?'Totals use the mapped itinerary.':'Totals use modeled road-matrix legs; mapped itinerary totals may differ.')+' ':''}Road estimates exclude live traffic. ${currentPoints.some(p=>p.ambiguous)?'Multiple address matches: verify pins and city/state before navigating.':''}${currentPoints.some(p=>p.locationMismatch&&!p.approved)?' Some pins may not match their entered town or ZIP: check them before navigating.':''}`;
 }
 function waypointValue(item){
  if(item.geoSource==='manual')return `${item.lat.toFixed(6)},${item.lon.toFixed(6)}`;

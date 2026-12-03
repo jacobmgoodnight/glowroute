@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Flag a looked-up display whose match is in a different ZIP code or town than the address entered. The stop shows **Possible wrong location — check pin** and the route summary repeats the warning until the pin is placed by hand. Start and finish mismatches are reported in the status line. Nothing is blocked and no request is added.
 - Finish retiring Holiday Display Explorer: remove **Load Explorer's older discoveries**, which requested a file from the now-private Explorer repository and always failed, and remove the Explorer archive exporter (`tools/hde-export.js`). A saved copy of the older discoveries file still opens with **Load review snapshot**. No storage, backup or share formats changed.
 
 ## 1.9.0 — Connected map editing and easier drive recovery

@@ -90,3 +90,23 @@ test('resolveRoutePoints refuses city-only stops, empty endpoints and reports am
   await resolveRoutePoints({selected:[stop('4',{lat:39,lon:-86,ambiguous:true})],state:planState(),geocode:ok,status:(m,k)=>messages.push(k)});
   assert.equal(messages.at(-1),'error');
 });
+
+test('resolveRoutePoints flags stops and endpoints whose match is in another ZIP or town',async()=>{
+  const state={start:'1 Start St, Indianapolis, IN 46219',end:'1 Start St, Indianapolis, IN 46219',endpoints:{},cache:{}};
+  const geocode=async address=>address.startsWith('1 Start')?{lat:39.7,lon:-86.1,display:'1 START ST, INDIANAPOLIS, IN, 46219'}:
+    {lat:39.6,lon:-86.4,display:'500 MAIN ST, PLAINFIELD, IN, 46168'};
+  const wrong=stop('5',{address:'500 Main St, Greenwood, IN 46142'}),messages=[];
+  await resolveRoutePoints({selected:[wrong],state,geocode,status:(m,k)=>messages.push([m,k])});
+  assert.equal(wrong.locationMismatch,'ZIP 46142 entered, but the match is in 46168');
+  assert.equal(wrong.approved,false);
+  assert.deepEqual(messages.at(-1),['Check this pin before driving — Stop 5: ZIP 46142 entered, but the match is in 46168.','error']);
+});
+test('a corrected lookup clears an earlier mismatch, and confirmed pins are not reported',async()=>{
+  const state={start:'Start Park',end:'Finish Park',endpoints:{},cache:{}};
+  const fixed=stop('6',{locationMismatch:'old reason'});
+  await resolveRoutePoints({selected:[fixed],state,geocode:async()=>({lat:39.7,lon:-86.1,display:'600 MAIN ST, INDIANAPOLIS, IN'})});
+  assert.equal('locationMismatch' in fixed,false);
+  const confirmed=stop('7',{lat:39.7,lon:-86.1,approved:true,locationMismatch:'old reason'}),messages=[];
+  await resolveRoutePoints({selected:[confirmed],state,geocode:async()=>({lat:39.7,lon:-86.1}),status:(m,k)=>messages.push(k)});
+  assert.equal(messages.includes('error'),false);
+});

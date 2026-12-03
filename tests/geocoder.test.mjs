@@ -60,3 +60,30 @@ test('straight-line helpers keep their established units and formatting',()=>{
   assert.equal(miles(1609.344),'1.0 mi');
   assert.equal(minutes(89),'1 min');assert.equal(minutes(91),'2 min');
 });
+
+import {locationMismatch,enteredTown} from '../geocoder.mjs';
+test('enteredTown reads the town only from street-address input',()=>{
+  assert.equal(enteredTown('38 N Irvington Ave, Indianapolis, IN 46219'),'Indianapolis');
+  assert.equal(enteredTown('12 Oak St, Beech Grove'),'Beech Grove');
+  assert.equal(enteredTown('12 Oak St, IN 46107'),null);
+  assert.equal(enteredTown('12 Oak St, 46107'),null);
+  assert.equal(enteredTown('Garfield Park, Indianapolis'),null);
+  assert.equal(enteredTown('12 Oak St'),null);
+});
+test('matching Census and Nominatim results do not warn',()=>{
+  const input='38 N Irvington Ave, Indianapolis, IN 46219';
+  assert.equal(locationMismatch(input,{display:'38 N IRVINGTON AVE, INDIANAPOLIS, IN, 46219'}),null);
+  assert.equal(locationMismatch(input,{display:'38, North Irvington Avenue, Irvington, Indianapolis, Marion County, Indiana, 46219, United States'}),null);
+  assert.equal(locationMismatch('38 N Irvington Ave, Indianapolis, IN 46219-1234',{display:'38 N IRVINGTON AVE, INDIANAPOLIS, IN, 46219'}),null);
+});
+test('a different ZIP or town is flagged with a readable reason',()=>{
+  assert.equal(locationMismatch('12 Main St, Indianapolis, IN 46219',{display:'12 MAIN ST, INDIANAPOLIS, IN, 46201'}),'ZIP 46219 entered, but the match is in 46201');
+  assert.equal(locationMismatch('12 Main St, Greenwood, IN',{display:'12 Main Street, Plainfield, Hendricks County, Indiana, 46168, United States'}),'"Greenwood" entered, but the match is not in Greenwood');
+});
+test('no warning without enough to compare: no display, no house number, coordinates, house-number-only ZIP',()=>{
+  assert.equal(locationMismatch('12 Main St, Greenwood, IN',{display:''}),null);
+  assert.equal(locationMismatch('12 Main St, Greenwood, IN',{lat:1,lon:2}),null);
+  assert.equal(locationMismatch('Garfield Park, Indianapolis',{display:'Garfield Park, Chicago'}),null);
+  assert.equal(locationMismatch('39.77, -86.11',{display:'Somewhere 46201'}),null);
+  assert.equal(locationMismatch('12345 Main St',{display:'12345 Main St, Town, 99999'}),null);
+});

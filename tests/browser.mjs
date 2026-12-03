@@ -98,6 +98,16 @@ try{
   await row().locator('.itinerary-label').click();assert.equal(await page.locator('.map-stop-popup').getAttribute('data-stop-id'),'demo2');await page.locator('.map-stop-popup [data-map-action="itinerary"]').click();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);await context.close();pass(`${viewport.width}px: itinerary/map selection links by stable display ID, survives reorder and never changes saved data or requests routes just to select`);
  }
+ {
+  const data=fixture(),d=data.projects[0].state.displays.find(x=>x.id==='demo3');Object.assign(d,{lat:null,lon:null,approved:false,address:'1007 York St, Denver, CO 80206'});
+  const {context,page,errors}=await prepare(browser,{width:390,height:844},{data});
+  await page.route(/^https:\/\/nominatim\.openstreetmap\.org\/search\?/,route=>route.fulfill({json:[{lat:'39.733',lon:'-104.947',display_name:'1007, York Street, Aurora, Arapahoe County, Colorado, 80011, United States'}]}));
+  await optimize(page);
+  const detail=await page.locator('#route-detail').innerText();assert.match(detail,/may not match their entered town or ZIP/);
+  await planDisplays(page);const tag=page.locator('.stop-tag.warn').filter({hasText:'Possible wrong location'});assert.equal(await tag.count(),1);assert.match(await tag.innerText(),/ZIP 80206 entered, but the match is in 80011/);
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('glowroute:projects:v2')).projects[0].state.displays.find(x=>x.id==='demo3'));assert.equal(saved.approved,false);assert.match(saved.locationMismatch,/80011/);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);await context.close();pass('a looked-up stop in a different ZIP is flagged on the stop and in the route summary, saved unapproved');
+ }
  for(const viewport of [{width:1366,height:900},{width:390,height:844}]){
   const {context,page,control,errors}=await prepare(browser,viewport);await planDisplays(page);await page.locator('.stop input[type=checkbox]').nth(3).uncheck();await optimize(page);
   const order=await routeIds(page),ends=await navigationEnds(page),tables=control.calls.filter(url=>url.includes('/table/')).length;await addToRoute(page);await page.locator('#route-add-saved').selectOption('demo4');await page.locator('#route-add-position').selectOption('1');await page.locator('#route-add-submit').click();
