@@ -49,7 +49,6 @@ Rules for every extraction: one module per PR. Do not change the storage keys (`
 | P1 | Remove or replace **Load Explorer's older discoveries** and its `EXPLORER_SNAPSHOT_URL` browser-test fixture. Keep **Load review snapshot** | It fails now that Explorer is retired | 0.5 d |
 | P1 | Remove `tools/hde-export.js`, its browser scenario and the Explorer references in README and ROADMAP once #14 merges | Dead code after retirement | 0.5 d |
 | P2 | Dated journal entries (`visitLog: [{date, text}]`) alongside `visitNotes`, with a backward-compatible backup | Richer private visit history | 2 d |
-| P2 | Bump the `sw.js` cache name at the next release so the new module set is installed as one shell | Release hygiene | trivial |
 | P2 | A3–A6 extractions, one per PR | Maintainability | 1–2 d each |
 | P2 | Physical iPhone Safari/VoiceOver and Maps handoff test | Not automatable here | 0.5 d plus device |
 | P3 | A7–A8 (Live Drive, map) extractions | Highest risk, so last | 2–3 d each |
